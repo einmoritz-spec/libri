@@ -2573,7 +2573,52 @@ button.review-tap::after { position: absolute; top: 12px; right: 14px; }
   padding: calc(env(safe-area-inset-top) + 6px) var(--pad) 6px;
   border-bottom: 1px solid var(--line);
 }
+.shop-stage { position: relative; flex: 1; display: flex; min-height: 0; }
 .shop-frame { flex: 1; width: 100%; border: 0; background: #fff; }
+
+/* Ladescreen über dem Shop: kleines Regal, auf dem Bücher wippen */
+.shop-loader {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--night); color: var(--paper);
+  transition: opacity .5s ease, visibility 0s linear .5s;
+}
+.shop-loader.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+.shop-loader-books { display: flex; align-items: flex-end; gap: 4px; height: 64px; }
+.shop-loader-books i {
+  display: block; width: 14px; border-radius: 2px 2px 1px 1px;
+  background: var(--lamp); transform-origin: 50% 100%;
+  box-shadow: inset -3px 0 0 rgba(0,0,0,.18), inset 0 6px 0 -4px rgba(255,255,255,.35), inset 0 -10px 0 -7px rgba(255,255,255,.25);
+  animation: shop-book 1.6s ease-in-out infinite;
+}
+.shop-loader-books i:nth-child(1) { height: 50px; background: var(--board); animation-delay: 0s; }
+.shop-loader-books i:nth-child(2) { height: 62px; width: 17px; animation-delay: .12s; }
+.shop-loader-books i:nth-child(3) { height: 44px; background: var(--dim); animation-delay: .24s; }
+.shop-loader-books i:nth-child(4) { height: 56px; width: 12px; background: var(--board); animation-delay: .36s; }
+.shop-loader-books i:nth-child(5) { height: 47px; width: 16px; background: var(--lamp); opacity: .75; animation-delay: .48s; }
+@keyframes shop-book {
+  0%, 55%, 100% { transform: translateY(0) rotate(0); }
+  20% { transform: translateY(-9px) rotate(-4deg); }
+  35% { transform: translateY(0) rotate(2deg); }
+}
+.shop-loader-shelf {
+  width: 120px; height: 5px; border-radius: 2px; margin-top: 1px;
+  background: var(--board); box-shadow: 0 6px 10px -4px rgba(0,0,0,.45);
+}
+.shop-loader-label {
+  margin-top: 22px; font-family: var(--serif); font-size: 17px; letter-spacing: .02em; color: var(--paper);
+}
+.shop-loader-bar {
+  margin-top: 12px; width: 160px; height: 3px; border-radius: 2px; overflow: hidden;
+  background: color-mix(in srgb, var(--dim) 28%, transparent);
+}
+.shop-loader-bar span {
+  display: block; height: 100%; background: var(--lamp);
+  transform-origin: 0 50%; transition: transform .35s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shop-loader-books i { animation: none; }
+}
 
 /* ── Regal-Ansicht ── */
 .sv { padding-bottom: 96px; }

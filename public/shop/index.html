@@ -1018,6 +1018,45 @@ window.addEventListener('message',e=>{const d=e.data;if(!d||d.type!=='libri-shop
 window.addEventListener('message',e=>{const d=e.data;if(!d||d.type!=='libri-shop-lib'||!d.lib)return;if(typeof d.unlock==='boolean'&&d.unlock!==UNL){try{localStorage.setItem('libri:shopUnlock',d.unlock?'1':'0');location.reload()}catch(x){}return}LIB=d.lib;LIBOK=true;if(d.wish)showWish(d.wish);render(true)});
 try{if(parent!==window)parent.postMessage({type:'shop-ready'},'*')}catch(e){}
 
+/* Ladescreen in Libri: meldet Fortschritt, bis Schrift, Bilder, Texturen und Inhalt da sind. */
+(function(){
+  const say=m=>{try{if(parent!==window)parent.postMessage(m,'*')}catch(e){}};
+  let total=1,done=0,sent=false;
+  const tick=()=>{done++;if(!sent)say({type:'shop-progress',p:Math.min(1,done/total)})};
+  const finish=()=>{if(sent)return;sent=true;say({type:'shop-progress',p:1});say({type:'shop-loaded'})};
+  const capped=(pr,ms)=>Promise.race([pr,new Promise(r=>setTimeout(r,ms))]);
+  const imgOk=im=>new Promise(r=>{if(im.complete&&im.naturalWidth){(im.decode?im.decode():Promise.resolve()).then(r,r);return}
+    im.addEventListener('load',()=>{(im.decode?im.decode():Promise.resolve()).then(r,r)},{once:true});im.addEventListener('error',r,{once:true})});
+  const urlOk=u=>new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>r();i.src=u});
+  say({type:'shop-progress',p:0.05});
+  // zwei Bildwechsel abwarten, damit die erste Ansicht wirklich gezeichnet ist
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    const jobs=[];
+    // Schrift
+    jobs.push(capped(document.fonts?document.fonts.ready:Promise.resolve(),8000));
+    // Bilder: alles in der ersten Ansicht und eine Bildschirmhöhe darunter
+    const lim=innerHeight*2;
+    for(const im of document.images){
+      const r=im.getBoundingClientRect();
+      if(r.bottom<-50||r.top>lim||(!r.width&&!r.height&&im.offsetParent===null))continue;
+      if(im.loading==='lazy')im.loading='eager';
+      jobs.push(capped(imgOk(im),12000));
+    }
+    // Texturen und Hintergrundbilder aus dem CSS
+    const bg=new Set();
+    for(const el of document.querySelectorAll('body,body *')){
+      const v=getComputedStyle(el).backgroundImage;
+      if(!v||v==='none')continue;
+      for(const m of v.matchAll(/url\(["']?([^"')]+)["']?\)/g))if(!m[1].startsWith('data:'))bg.add(m[1]);
+    }
+    for(const u of bg)jobs.push(capped(urlOk(u),10000));
+    total=jobs.length||1;
+    jobs.forEach(j=>j.then(tick,tick));
+    Promise.all(jobs).then(()=>requestAnimationFrame(finish),finish);
+  }));
+  setTimeout(finish,30000);
+})();
+
 })();
 </script>
 </body></html>
